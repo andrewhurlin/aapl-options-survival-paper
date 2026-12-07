@@ -170,7 +170,7 @@ class OptionsPaperAccount:
         return 0
 
     def unrealized_pnl(self):
-        """Estimate open-position P&L using the bid as an exit value."""
+        """Estimate open-position P&L after entry and exit fees."""
 
         total = 0.0
 
@@ -180,11 +180,11 @@ class OptionsPaperAccount:
                 position.contract.bid - self.slippage,
             )
 
-            total += (
-                (exit_value - position.entry_price)
-                * 100
-                * position.quantity
+            estimated_proceeds = (
+                exit_value * 100 * position.quantity
                 - self.fee * position.quantity
             )
+
+            total += estimated_proceeds - position.entry_cost
 
         return total
