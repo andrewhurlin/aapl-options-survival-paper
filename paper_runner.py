@@ -1,23 +1,26 @@
-"""Connect AAPL daily signals to the options paper simulator."""
+"""Connect bullish/bearish AAPL signals to the options paper simulator."""
 
 from aapl_signals import evaluate_signal
 from options_paper import OptionsPaperAccount
 
 
-def run_paper_signal(
-    daily_prices,
-    option_chain,
-    account,
-    today,
-):
-    """Evaluate AAPL and simulate a call entry when a signal qualifies."""
+def run_paper_signal(daily_prices, option_chain, account, today):
+    """Evaluate signals and simulate a call or put entry."""
 
     if not isinstance(account, OptionsPaperAccount):
         raise TypeError("account must be an OptionsPaperAccount")
 
     signal = evaluate_signal(daily_prices)
+    candidate = signal.get("signal")
 
-    if signal["signal"] != "CALL_CANDIDATE":
+    right_by_signal = {
+        "CALL_CANDIDATE": "call",
+        "PUT_CANDIDATE": "put",
+    }
+
+    right = right_by_signal.get(candidate)
+
+    if right is None:
         return {
             "action": "NO_TRADE",
             "reason": signal["reason"],
@@ -33,14 +36,14 @@ def run_paper_signal(
 
     contract = account.choose_contract(
         option_chain,
-        right="call",
+        right=right,
         today=today,
     )
 
     if contract is None:
         return {
             "action": "NO_TRADE",
-            "reason": "No call contract passed the selection filters",
+            "reason": f"No {right} contract passed the selection filters",
             "signal": signal,
         }
 
@@ -55,7 +58,7 @@ def run_paper_signal(
 
     return {
         "action": "PAPER_BUY",
-        "right": "call",
+        "right": right,
         "contract": contract.symbol,
         "fill": fill,
         "signal": signal,
