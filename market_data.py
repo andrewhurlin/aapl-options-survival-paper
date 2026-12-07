@@ -53,8 +53,7 @@ class YahooMarketData:
     def get_option_chain(self, today=None, max_expirations=8):
         """Return usable call and put quotes from upcoming expirations.
 
-        Yahoo does not consistently provide option Greeks. Delta is therefore
-        left as 0.0 and must not be interpreted as a measured option delta.
+        Yahoo does not consistently provide option Greeks, so delta is unknown.
         """
 
         today = today or date.today()
@@ -107,7 +106,7 @@ class YahooMarketData:
                             strike=strike,
                             bid=bid,
                             ask=ask,
-                            delta=0.0,
+                            delta=None,
                             volume=volume,
                             open_interest=open_interest,
                         )
