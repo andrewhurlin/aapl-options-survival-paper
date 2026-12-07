@@ -71,9 +71,38 @@ class OptionsPaperAccount:
         self.realized_pnl += pnl
         return {"fill": fill, "pnl": pnl, "cash": self.cash}
 
+        def update_quote(self, symbol, new_quote):
+        """Update the market quote for an existing paper position."""
+        if new_quote.symbol != symbol:
+            raise ValueError("Quote symbol does not match requested symbol")
+
+        updated = 0
+
+        for position in self.positions:
+            if position.contract.symbol == symbol:
+                if new_quote.right != position.contract.right:
+                    raise ValueError("Option right cannot change")
+                if new_quote.expiration != position.contract.expiration:
+                    raise ValueError("Expiration cannot change")
+                if new_quote.strike != position.contract.strike:
+                    raise ValueError("Strike cannot change")
+                if new_quote.bid < 0 or new_quote.ask < new_quote.bid:
+                    raise ValueError("Invalid quote")
+
+                position.contract = new_quote
+                updated += 1
+
+        return updated
+
     def unrealized_pnl(self):
+        """Estimate open-position P&L using the bid as an exit value."""
         total = 0.0
-        for p in self.positions:
-            mark = (p.contract.bid + p.contract.ask) / 2
-            total += (mark - p.entry_price) * 100 * p.quantity
+        for position in self.positions:
+            exit_value = max(0.0, position.contract.bid - self.slippage)
+            total += (
+                (exit_value - position.entry_price)
+                * 100
+                * position.quantity
+                - self.fee * position.quantity
+            )
         return total
