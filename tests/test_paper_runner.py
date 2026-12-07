@@ -32,6 +32,20 @@ def make_quote(today):
     )
 
 
+def make_put_quote(today):
+    return OptionQuote(
+        symbol="AAPL_TEST_PUT",
+        right="put",
+        expiration=today + timedelta(days=20),
+        strike=250.0,
+        bid=2.00,
+        ask=2.10,
+        delta=-0.40,
+        volume=100,
+        open_interest=500,
+    )
+
+
 def test_signal_creates_paper_call():
     today = date(2026, 12, 7)
     account = OptionsPaperAccount(starting_cash=1000)
@@ -46,6 +60,33 @@ def test_signal_creates_paper_call():
 
     assert result["action"] == "PAPER_BUY"
     assert result["right"] == "call"
+    assert len(account.positions) == 1
+    assert account.cash < 1000
+
+
+def test_bearish_signal_creates_paper_put(monkeypatch):
+    today = date(2026, 12, 7)
+    account = OptionsPaperAccount(starting_cash=1000)
+    quote = make_put_quote(today)
+
+    monkeypatch.setattr(
+        "paper_runner.evaluate_signal",
+        lambda prices: {
+            "signal": "PUT_CANDIDATE",
+            "reason": "Test bearish signal",
+        },
+    )
+
+    result = run_paper_signal(
+        make_prices(),
+        [quote],
+        account,
+        today,
+    )
+
+    assert result["action"] == "PAPER_BUY"
+    assert result["right"] == "put"
+    assert result["contract"] == "AAPL_TEST_PUT"
     assert len(account.positions) == 1
     assert account.cash < 1000
 
