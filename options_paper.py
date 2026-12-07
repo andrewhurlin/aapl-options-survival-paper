@@ -1,8 +1,8 @@
-
 """Educational options paper-trading simulator. Never sends broker orders."""
 
 from dataclasses import dataclass
 from datetime import date
+from typing import Optional
 
 
 @dataclass
@@ -13,7 +13,7 @@ class OptionQuote:
     strike: float
     bid: float
     ask: float
-    delta: float = 0.0
+    delta: Optional[float] = None
     volume: int = 0
     open_interest: int = 0
 
@@ -75,10 +75,22 @@ class OptionsPaperAccount:
                 else float("inf")
             )
 
+            delta_known = q.delta is not None
+
+            if delta_known:
+                delta_ok = (
+                    min_abs_delta <= abs(q.delta) <= max_abs_delta
+                )
+                delta_distance = abs(abs(q.delta) - 0.40)
+            else:
+                # Unknown delta is allowed, but is never treated as measured.
+                delta_ok = True
+                delta_distance = 0.0
+
             if (
                 q.right.lower() == right
                 and min_dte <= dte <= max_dte
-                and min_abs_delta <= abs(q.delta) <= max_abs_delta
+                and delta_ok
                 and q.bid >= 0
                 and q.ask > 0
                 and q.ask >= q.bid
@@ -90,7 +102,7 @@ class OptionsPaperAccount:
                     (
                         spread_pct,
                         -q.volume,
-                        abs(abs(q.delta) - 0.40),
+                        delta_distance,
                         q,
                     )
                 )
