@@ -1,4 +1,5 @@
-"""Daily AAPL swing signals for educational paper-trading research."""
+
+"""Daily AAPL bullish and bearish swing signals for paper research."""
 
 import pandas as pd
 
@@ -44,8 +45,12 @@ def calculate_indicators(df):
     return out
 
 
-def evaluate_signal(df, rsi_entry_threshold=10):
-    """Evaluate the latest completed daily bar."""
+def evaluate_signal(
+    df,
+    rsi_entry_threshold=10,
+    rsi_bearish_threshold=90,
+):
+    """Evaluate the latest daily bar for bullish or bearish setups."""
     if len(df) < 200:
         return {"signal": None, "reason": "Not enough daily history"}
 
@@ -65,19 +70,31 @@ def evaluate_signal(df, rsi_entry_threshold=10):
     if last["atr14"] <= 0:
         return {"signal": None, "reason": "Invalid ATR"}
 
-    if last["close"] > last["sma200"]:
-        if last["close"] < last["sma5"]:
-            if last["rsi2"] < rsi_entry_threshold:
-                return {
-                    "signal": "CALL_CANDIDATE",
-                    "reason": "Uptrend with an RSI(2) pullback",
-                    "rsi2": float(last["rsi2"]),
-                    "atr14": float(last["atr14"]),
-                }
+    close = float(last["close"])
+    rsi2 = float(last["rsi2"])
+    sma5 = float(last["sma5"])
+    sma200 = float(last["sma200"])
+    atr14 = float(last["atr14"])
+
+    if close > sma200 and close < sma5 and rsi2 < rsi_entry_threshold:
+        return {
+            "signal": "CALL_CANDIDATE",
+            "reason": "Uptrend with an RSI(2) pullback",
+            "rsi2": rsi2,
+            "atr14": atr14,
+        }
+
+    if close < sma200 and close > sma5 and rsi2 > rsi_bearish_threshold:
+        return {
+            "signal": "PUT_CANDIDATE",
+            "reason": "Downtrend with an RSI(2) rebound",
+            "rsi2": rsi2,
+            "atr14": atr14,
+        }
 
     return {
         "signal": None,
-        "reason": "No bullish swing setup",
-        "rsi2": float(last["rsi2"]),
-        "atr14": float(last["atr14"]),
-  }
+        "reason": "No bullish or bearish swing setup",
+        "rsi2": rsi2,
+        "atr14": atr14,
+    }
