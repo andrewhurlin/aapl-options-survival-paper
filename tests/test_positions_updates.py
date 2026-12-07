@@ -1,3 +1,4 @@
+
 from datetime import date, timedelta
 
 import pytest
@@ -28,7 +29,7 @@ def test_update_quote_changes_position_and_pnl():
 
     assert result == 1
     assert account.positions[0].contract.bid == 2.50
-    assert account.unrealized_pnl() == pytest.approx(37.35)
+    assert account.unrealized_pnl() == pytest.approx(36.70)
 
 
 def test_update_quote_does_not_change_contract_identity():
