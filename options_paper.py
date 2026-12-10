@@ -1,7 +1,8 @@
-"""Educational options paper-trading simulator. Never sends broker orders."""
+"""Educational midpoint-fill options simulator. Never sends broker orders."""
 
 from dataclasses import dataclass
 from datetime import date
+import math
 from typing import Optional
 
 
@@ -41,6 +42,12 @@ class OptionsPaperAccount:
         self.slippage = float(slippage)
         self.positions = []
         self.realized_pnl = 0.0
+
+    @staticmethod
+    def _midpoint(quote):
+        if quote.bid < 0 or quote.ask <= 0 or quote.ask < quote.bid:
+            raise ValueError("Invalid quote")
+        return (quote.bid + quote.ask) / 2
 
     def choose_contract(
         self,
@@ -122,7 +129,7 @@ class OptionsPaperAccount:
         ):
             raise ValueError("Invalid quantity or quote")
 
-        fill = quote.ask + self.slippage
+        fill = self._midpoint(quote) + self.slippage
         cost = fill * 100 * quantity + self.fee * quantity
 
         if cost > self.cash:
@@ -135,10 +142,29 @@ class OptionsPaperAccount:
 
         return fill
 
+    def max_affordable_quantity(self, quote, budget):
+        """Size against the ask so a repriced buy remains within its budget."""
+        if (
+            isinstance(budget, bool)
+            or not isinstance(budget, (int, float))
+            or not math.isfinite(budget)
+            or budget <= 0
+        ):
+            raise ValueError("budget must be a positive finite number")
+        if (
+            quote.ask <= 0
+            or quote.bid < 0
+            or quote.ask < quote.bid
+        ):
+            raise ValueError("Invalid quote")
+
+        per_contract_cost = (quote.ask + self.slippage) * 100 + self.fee
+        return math.floor(budget / per_contract_cost)
+
     def sell_to_close(self, index=0):
         pos = self.positions.pop(index)
 
-        fill = max(0.0, pos.contract.bid - self.slippage)
+        fill = max(0.0, self._midpoint(pos.contract) - self.slippage)
         proceeds = (
             fill * 100 * pos.quantity
             - self.fee * pos.quantity
@@ -173,7 +199,11 @@ class OptionsPaperAccount:
                 if new_quote.strike != position.contract.strike:
                     raise ValueError("Strike cannot change")
 
-                if new_quote.bid < 0 or new_quote.ask < new_quote.bid:
+                if (
+                    new_quote.bid < 0
+                    or new_quote.ask <= 0
+                    or new_quote.ask < new_quote.bid
+                ):
                     raise ValueError("Invalid quote")
 
                 position.contract = new_quote
@@ -189,7 +219,7 @@ class OptionsPaperAccount:
         for position in self.positions:
             exit_value = max(
                 0.0,
-                position.contract.bid - self.slippage,
+                self._midpoint(position.contract) - self.slippage,
             )
 
             estimated_proceeds = (

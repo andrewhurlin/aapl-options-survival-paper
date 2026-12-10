@@ -11,12 +11,18 @@ def test_buy_and_close_calculates_pnl():
     acct = OptionsPaperAccount(1000, fee_per_contract=0, slippage=0)
     acct.buy_to_open(quote(), 1)
     result = acct.sell_to_close()
-    assert result["pnl"] == pytest.approx(-10.0)
+    assert result["pnl"] == pytest.approx(0.0)
 
 def test_rejects_oversized_position():
     acct = OptionsPaperAccount(50, fee_per_contract=0, slippage=0)
     with pytest.raises(ValueError):
         acct.buy_to_open(quote(), 1)
+
+
+def test_quantity_sizing_reserves_ask_even_with_midpoint_simulated_fills():
+    acct = OptionsPaperAccount(1000, fee_per_contract=0, slippage=0)
+    assert acct.max_affordable_quantity(quote(bid=2.0, ask=2.1), 415) == 1
+
 
 def test_contract_filter_selects_eligible_call():
     acct = OptionsPaperAccount()

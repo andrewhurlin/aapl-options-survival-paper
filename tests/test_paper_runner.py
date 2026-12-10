@@ -91,6 +91,42 @@ def test_bearish_signal_creates_paper_put(monkeypatch):
     assert account.cash < 1000
 
 
+def test_trade_quantity_is_sized_within_budget():
+    today = date(2026, 12, 7)
+    account = OptionsPaperAccount(starting_cash=1000)
+    quote = make_quote(today)
+
+    result = run_paper_signal(
+        make_prices(),
+        [quote],
+        account,
+        today,
+        max_trade_budget=1000,
+    )
+
+    assert result["action"] == "PAPER_BUY"
+    assert result["quantity"] == 4
+    assert account.positions[0].quantity == 4
+    assert account.positions[0].entry_cost <= 1000
+
+
+def test_trade_is_skipped_when_one_contract_exceeds_budget():
+    today = date(2026, 12, 7)
+    account = OptionsPaperAccount(starting_cash=1000)
+
+    result = run_paper_signal(
+        make_prices(),
+        [make_quote(today)],
+        account,
+        today,
+        max_trade_budget=100,
+    )
+
+    assert result["action"] == "NO_TRADE"
+    assert result["reason"] == "Selected contract exceeds the available trade budget"
+    assert account.positions == []
+
+
 def test_no_signal_means_no_trade():
     today = date(2026, 12, 7)
     account = OptionsPaperAccount()

@@ -4,7 +4,17 @@ from aapl_signals import evaluate_signal
 from options_paper import OptionsPaperAccount
 
 
-def run_paper_signal(daily_prices, option_chain, account, today):
+DEFAULT_MAX_TRADE_BUDGET = 100_000.0
+DEFAULT_MAX_ORDER_BUDGET = 10_000.0
+
+
+def run_paper_signal(
+    daily_prices,
+    option_chain,
+    account,
+    today,
+    max_trade_budget=None,
+):
     """Evaluate signals and simulate a call or put entry."""
 
     if not isinstance(account, OptionsPaperAccount):
@@ -47,8 +57,25 @@ def run_paper_signal(daily_prices, option_chain, account, today):
             "signal": signal,
         }
 
+    budget = (
+        account.cash
+        if max_trade_budget is None
+        else min(account.cash, max_trade_budget)
+    )
+    quantity = (
+        1
+        if max_trade_budget is None
+        else account.max_affordable_quantity(contract, budget)
+    )
+    if quantity < 1:
+        return {
+            "action": "NO_TRADE",
+            "reason": "Selected contract exceeds the available trade budget",
+            "signal": signal,
+        }
+
     try:
-        fill = account.buy_to_open(contract, quantity=1)
+        fill = account.buy_to_open(contract, quantity=quantity)
     except ValueError as exc:
         return {
             "action": "NO_TRADE",
@@ -60,6 +87,7 @@ def run_paper_signal(daily_prices, option_chain, account, today):
         "action": "PAPER_BUY",
         "right": right,
         "contract": contract.symbol,
+        "quantity": quantity,
         "fill": fill,
         "signal": signal,
     }

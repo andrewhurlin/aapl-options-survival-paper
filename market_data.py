@@ -45,8 +45,8 @@ class YahooMarketData:
 
         history = history.dropna(subset=["high", "low", "close"])
 
-        if len(history) < 200:
-            raise RuntimeError("Yahoo Finance returned fewer than 200 daily bars")
+        if len(history) < 150:
+            raise RuntimeError("Yahoo Finance returned fewer than 150 daily bars")
 
         return history
 

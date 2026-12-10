@@ -1,6 +1,8 @@
 
 from datetime import date, timedelta
 
+import pytest
+
 from options_paper import OptionQuote, OptionsPaperAccount
 from paper_state import save_account, load_account
 
@@ -29,7 +31,7 @@ def test_account_survives_restart(tmp_path):
     assert restored.cash == account.cash
     assert len(restored.positions) == 1
     assert restored.positions[0].contract.symbol == "AAPL_TEST"
-    assert restored.positions[0].entry_price == 2.11
+    assert restored.positions[0].entry_price == pytest.approx(2.06)
 
 
 def test_missing_file_creates_new_account(tmp_path):

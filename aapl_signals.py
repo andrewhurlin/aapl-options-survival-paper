@@ -51,7 +51,7 @@ def evaluate_signal(
     rsi_bearish_threshold=90,
 ):
     """Evaluate the latest daily bar for bullish or bearish setups."""
-    if len(df) < 200:
+    if len(df) < 150:
         return {"signal": None, "reason": "Not enough daily history"}
 
     data = calculate_indicators(df)

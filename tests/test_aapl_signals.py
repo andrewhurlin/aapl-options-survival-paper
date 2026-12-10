@@ -16,7 +16,7 @@ def make_prices(n=210):
 
 
 def test_insufficient_history():
-    df = make_prices(100)
+    df = make_prices(149)
     result = evaluate_signal(df)
     assert result["signal"] is None
     assert result["reason"] == "Not enough daily history"
@@ -26,6 +26,13 @@ def test_indicators_are_calculated():
     result = calculate_indicators(make_prices())
     for column in ["rsi2", "sma5", "sma200", "atr14"]:
         assert column in result.columns
+
+
+def test_sma200_is_unavailable_with_150_bars():
+    result = evaluate_signal(make_prices(150))
+
+    assert result["signal"] is None
+    assert result["reason"] == "Indicators unavailable"
 
 
 def test_bullish_pullback_signal():
